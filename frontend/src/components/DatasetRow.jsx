@@ -43,6 +43,15 @@ const DatasetRow = ({ dataset, isResearcher, onDeleteClick, onRequestAccess, set
   }, [rowState.results, dataset.id]);
   
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const pollIntervalRef = React.useRef(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+      }
+    };
+  }, []);
 
   const handleCompute = async (operation) => {
     try {
@@ -55,6 +64,7 @@ const DatasetRow = ({ dataset, isResearcher, onDeleteClick, onRequestAccess, set
       // Polling for completion
       let attempts = 0;
       const maxAttempts = 30; // 30 seconds max
+      if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
       const pollInterval = setInterval(async () => {
         try {
           attempts++;
@@ -96,6 +106,7 @@ const DatasetRow = ({ dataset, isResearcher, onDeleteClick, onRequestAccess, set
           console.error('Polling error', pollErr);
         }
       }, 1000);
+      pollIntervalRef.current = pollInterval;
 
     } catch (error) {
       setRowState(prev => ({

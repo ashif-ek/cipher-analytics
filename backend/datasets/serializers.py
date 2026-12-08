@@ -21,6 +21,14 @@ class DatasetUploadSerializer(serializers.ModelSerializer):
             "has_access", "pending_request"
         ]
 
+    def validate_original_file(self, value):
+        if not value.name.lower().endswith(".csv"):
+            raise serializers.ValidationError("Only CSV files are supported.")
+        max_size = 15 * 1024 * 1024
+        if value.size > max_size:
+            raise serializers.ValidationError("File size must not exceed 15MB.")
+        return value
+
     def get_has_access(self, obj):
         user = self.context['request'].user
         if not user.is_authenticated:

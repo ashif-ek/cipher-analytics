@@ -169,7 +169,7 @@ const AccessControl = () => {
                       <div className="text-[10px] font-mono text-slate-400">REQ::{req.id.slice(0, 8)}</div>
                     </td>
                     <td className="px-5 py-3 whitespace-nowrap">
-                      <div className="font-medium text-slate-900">{req.dataset_name || `Dataset #${req.dataset}`}</div>
+                      <div className="font-medium text-slate-900">{req.dataset_details?.name || `Dataset #${req.dataset}`}</div>
                       <div className="text-[10px] font-mono text-slate-400">ID::{req.dataset}</div>
                     </td>
                     <td className="px-5 py-3">

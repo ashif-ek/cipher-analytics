@@ -496,7 +496,7 @@ const DatasetDetails = () => {
           if (!latest[type]) latest[type] = c;
         });
         setCache(prev => {
-          const merged = { ...latest, ...prev };
+          const merged = { ...prev, ...latest };
           localStorage.setItem(`dataset:${id}:insights:v1`, JSON.stringify(merged));
           return merged;
         });
@@ -664,7 +664,28 @@ const DatasetDetails = () => {
       }
 
       if (response.data.status === 'COMPLETED' || response.data.status === 'FAILED') {
-         checkShapJobStatus(response.data.job_id);
+        checkShapJobStatus(response.data.job_id);
+      } else if (response.data.job_id) {
+        const jobId = response.data.job_id;
+        let attempts = 0;
+        const maxAttempts = 60;
+        const pollTimer = setInterval(async () => {
+          attempts++;
+          try {
+            const jobRes = await client.get(`datasets/jobs/${jobId}/`);
+            if (jobRes.data.status === 'COMPLETED' || jobRes.data.status === 'FAILED') {
+              clearInterval(pollTimer);
+              checkShapJobStatus(jobId);
+            } else if (attempts >= maxAttempts) {
+              clearInterval(pollTimer);
+              setShapLoading(false);
+              showToast('Analysis timed out waiting for worker.', 'error');
+            }
+          } catch {
+            clearInterval(pollTimer);
+            setShapLoading(false);
+          }
+        }, 2000);
       }
     } catch (error) {
       setShapLoading(false);

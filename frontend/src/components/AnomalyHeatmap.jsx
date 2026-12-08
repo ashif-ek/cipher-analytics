@@ -24,13 +24,20 @@ const AnomalyHeatmap = ({ data, onRowClick, activeRowId }) => {
     tooltip: {
       position: 'top',
       formatter: (params) => {
+        const escapeHtml = (str) =>
+          String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
         const val = params.data[2];
         return `
           <div class="p-2">
             <div class="text-xs font-bold text-slate-400 uppercase mb-1">Anomaly Instance</div>
-            <div class="text-sm font-bold text-slate-800 mb-2">Row Index: ${top_anomalies[params.data[1]]}</div>
+            <div class="text-sm font-bold text-slate-800 mb-2">Row Index: ${escapeHtml(top_anomalies[params.data[1]])}</div>
             <div class="flex items-center justify-between border-t border-slate-100 pt-1">
-              <span class="text-xs text-slate-500 mr-4">${features[params.data[0]]}</span>
+              <span class="text-xs text-slate-500 mr-4">${escapeHtml(features[params.data[0]])}</span>
               <span class="text-sm font-mono font-bold ${val > 0 ? 'text-rose-600' : 'text-blue-600'}">${val > 0 ? '+' : ''}${val.toFixed(2)}σ</span>
             </div>
           </div>

@@ -23,6 +23,7 @@ class AuditLog(models.Model):
         ACCOUNT_UNLOCKED = "ACCOUNT_UNLOCKED", "Account Unlocked"
         DATASET_UPLOAD = "DATASET_UPLOAD", "Dataset Uploaded"
         DATASET_PROCESS = "DATASET_PROCESS", "Dataset Processed"
+        DATASET_DOWNLOAD = "DATASET_DOWNLOAD", "Dataset Downloaded"
         DATASET_DELETE = "DATASET_DELETE", "Dataset Deleted"
         ACCESS_DENIED = "ACCESS_DENIED", "Access Denied"
 

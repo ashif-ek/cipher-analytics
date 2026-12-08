@@ -18,7 +18,7 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ["id", "username", "email", "profile_picture", "is_staff", "role", "profile"]
-        read_only_fields = ["id", "is_staff"]
+        read_only_fields = ["id", "is_staff", "role", "email"]
 
     def update(self, instance, validated_data):
         profile_data = validated_data.pop("profile", None)
@@ -40,6 +40,11 @@ class UserSerializer(serializers.ModelSerializer):
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=8)
+    role = serializers.ChoiceField(
+        choices=[User.Role.DATA_OWNER, User.Role.RESEARCHER],
+        default=User.Role.DATA_OWNER,
+        required=False,
+    )
 
     class Meta:
         model = User
@@ -74,10 +79,12 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         email = attrs.get(self.username_field)
         remember_me = attrs.get('remember_me', False)
         
-        # Pre-authenticate Lock Check
+        # Pre-authenticate Lock & Block Check
         if email:
             try:
                 user_check = User.objects.get(email=email)
+                if user_check.is_blocked:
+                    raise AuthenticationFailed("Account is blocked. Please contact support.")
                 if check_and_unlock_user(user_check):
                     raise AuthenticationFailed("Account is temporarily locked due to multiple failed login attempts.")
             except User.DoesNotExist:
@@ -96,6 +103,9 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
             raise
 
         # Login Succeeded
+        if self.user.is_blocked:
+            raise AuthenticationFailed("Account is blocked. Please contact support.")
+
         reset_failed_login(self.user.id)
         
         if not self.user.is_verified:
@@ -103,8 +113,12 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         
         # Dynamic Token Lifetime for "Remember Me"
         if remember_me:
-            data['refresh'].set_exp(lifetime=datetime.timedelta(days=30))
-            data['access'].set_exp(lifetime=datetime.timedelta(days=1))  # Keep access token at 1 day
+            refresh = self.get_token(self.user)
+            refresh.set_exp(lifetime=datetime.timedelta(days=30))
+            access = refresh.access_token
+            access.set_exp(lifetime=datetime.timedelta(days=1))  # Keep access token at 1 day
+            data["refresh"] = str(refresh)
+            data["access"] = str(access)
             
         data["user"] = UserSerializer(
             self.user,

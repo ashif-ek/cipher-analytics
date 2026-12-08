@@ -52,8 +52,8 @@ class TestRBAC:
         assert response.status_code == 403
 
     def test_researcher_can_see_shared_datasets(self, api_client, researcher, data_owner):
-        Dataset.objects.create(owner=data_owner, name="Shared Data", is_shared_for_research=True)
-        Dataset.objects.create(owner=data_owner, name="Private Data", is_shared_for_research=False)
+        Dataset.objects.create(owner=data_owner, name="Shared Data", visibility="DISCOVERABLE")
+        Dataset.objects.create(owner=data_owner, name="Private Data", visibility="PRIVATE")
         
         api_client.force_authenticate(user=researcher)
         response = api_client.get("/api/datasets/")

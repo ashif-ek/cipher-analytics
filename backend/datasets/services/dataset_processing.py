@@ -80,7 +80,7 @@ def encrypt_dataset(df):
         encrypted_chunks.append(ts.ckks_vector(context, chunk))
     
     # Serialize
-    serialized_ctx = context.serialize(save_secret_key=True)
+    serialized_ctx = context.serialize(save_secret_key=False)
     serialized_chunks = [c.serialize() for c in encrypted_chunks]
     
     # Combine binary blob: 
