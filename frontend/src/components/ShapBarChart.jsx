@@ -34,12 +34,19 @@ const ShapBarChart = ({ data, loading }) => {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
       formatter: (params) => {
+        const escapeHtml = (str) =>
+          String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
         const item = params[0];
         const idx = item.dataIndex;
         const impact = shap_values[idx];
         return `
           <div class="p-2 min-w-[180px]">
-             <div class="text-[10px] font-bold text-slate-400 uppercase mb-2">${features[idx]}</div>
+             <div class="text-[10px] font-bold text-slate-400 uppercase mb-2">${escapeHtml(features[idx])}</div>
              <div class="flex items-center justify-between mb-2">
                 <span class="text-xs font-medium text-slate-500">Impact Score:</span>
                 <span class="text-sm font-black ${impact > 0 ? 'text-rose-600' : 'text-emerald-600'}">

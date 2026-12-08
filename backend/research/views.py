@@ -1,6 +1,7 @@
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from django.db import transaction
 from django.utils import timezone
 import time
 
@@ -49,20 +50,27 @@ class DataOwnerRequestViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'])
     def approve(self, request, pk=None):
         access_request = self.get_object()
-        access_request.status = "APPROVED"
-        access_request.save()
-        
-        # Create a grant
-        from datetime import timedelta
-        DatasetAccessGrant.objects.create(
-            request=access_request,
-            dataset=access_request.dataset,
-            researcher=access_request.researcher,
-            granted_by=request.user,
-            expires_at=timezone.now() + timedelta(days=30),
-            permissions=["read_aggregates"]
-        )
-        
+        if access_request.status != "PENDING":
+            return Response(
+                {"error": "Only pending requests can be approved."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        with transaction.atomic():
+            access_request.status = "APPROVED"
+            access_request.save()
+
+            # Create a grant
+            from datetime import timedelta
+            DatasetAccessGrant.objects.create(
+                request=access_request,
+                dataset=access_request.dataset,
+                researcher=access_request.researcher,
+                granted_by=request.user,
+                expires_at=timezone.now() + timedelta(days=30),
+                permissions=["read_aggregates"]
+            )
+
         return Response({"status": "Request approved, grant created."})
 
     @action(detail=True, methods=['post'])
@@ -71,6 +79,15 @@ class DataOwnerRequestViewSet(viewsets.ModelViewSet):
         access_request.status = "REJECTED"
         access_request.save()
         return Response({"status": "Request rejected."})
+
+    @action(detail=True, methods=['post'])
+    def revoke(self, request, pk=None):
+        access_request = self.get_object()
+        with transaction.atomic():
+            access_request.status = "REVOKED"
+            access_request.save()
+            DatasetAccessGrant.objects.filter(request=access_request).update(is_active=False)
+        return Response({"status": "Request revoked and associated grants deactivated."})
 
 class ResearcherAnalyticsViewSet(viewsets.ViewSet):
     permission_classes = [permissions.IsAuthenticated, IsResearcher, HasActiveDatasetGrant]

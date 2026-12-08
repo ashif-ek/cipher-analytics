@@ -45,6 +45,13 @@ const CorrelationHeatmap = ({ data }) => {
       textStyle: { color: '#1e293b' },
       extraCssText: 'box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); border-radius: 8px;',
       formatter: function (params) {
+        const escapeHtml = (str) =>
+          String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
         // [xIndex, yIndex, rawValue]
         const val = params.data[2];
         if (val === '-') return `<span class="italic text-slate-400">Relationship mathematically dropped by filter threshold.</span>`;
@@ -53,9 +60,9 @@ const CorrelationHeatmap = ({ data }) => {
           <div class="font-sans font-medium text-sm text-slate-800 p-1">
             <span class="text-xs tracking-wider uppercase text-slate-400 font-bold mb-1 block">Feature Variance Pair</span>
             <div class="flex items-center justify-between space-x-6 border-b border-slate-100 pb-2 mb-2">
-               <strong>${columns[params.data[0]]}</strong> 
+               <strong>${escapeHtml(columns[params.data[0]])}</strong> 
                <svg class="w-3 h-3 text-slate-400 mx-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-               <strong>${columns[params.data[1]]}</strong>
+               <strong>${escapeHtml(columns[params.data[1]])}</strong>
             </div>
             Correlation Value: <span class="${val < 0 ? 'text-red-500' : val > 0.5 ? 'text-emerald-600' : 'text-slate-900'} font-black text-base ml-1 block mt-0.5">${Number(val).toFixed(3)}</span>
           </div>

@@ -38,5 +38,7 @@ def validate_otp(user, otp_code):
         otp_record.is_used = True
         otp_record.save()
         return False, "OTP has expired."
-        
+
+    otp_record.is_used = True
+    otp_record.save()
     return True, None

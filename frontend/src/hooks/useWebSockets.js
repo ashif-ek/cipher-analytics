@@ -6,6 +6,7 @@ const useWebSockets = (onMessage) => {
     const reconnectTimer = useRef(null);
     const reconnectDelay = useRef(1000);
     const onMessageRef = useRef(onMessage);
+    const isMounted = useRef(true);
 
     // Keep the callback ref up to date without re-triggering effects
     useEffect(() => {
@@ -53,11 +54,13 @@ const useWebSockets = (onMessage) => {
         ws.current.onclose = () => {
             console.log('WebSocket Disconnected');
             setStatus('disconnected');
+            if (!isMounted.current) return;
             
             // Exponential Backoff Logic: 1s -> 2s -> 4s -> 8s -> max 30s
             const nextDelay = Math.min(reconnectDelay.current * 2, 30000);
             
             reconnectTimer.current = setTimeout(() => {
+                if (!isMounted.current) return;
                 reconnectDelay.current = nextDelay;
                 connect();
             }, reconnectDelay.current);
@@ -70,8 +73,10 @@ const useWebSockets = (onMessage) => {
     }, []); // Empty dependency array: connect is now fully stable
 
     useEffect(() => {
+        isMounted.current = true;
         connect();
         return () => {
+            isMounted.current = false;
             if (reconnectTimer.current) clearTimeout(reconnectTimer.current);
             if (ws.current) ws.current.close();
         };

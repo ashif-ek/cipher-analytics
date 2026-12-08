@@ -88,22 +88,16 @@ def execute_fhe_computation_task(self, job_id, request_id=None, ip_address=None)
                 res = compute_encrypted_aggregation(dataset, operation=job.operation.lower())
                 res_val = res.get("result")
             except Exception as fhe_err:
-                logger.warning(f"Falling back to simulation for {job.operation}: {str(fhe_err)}")
-                import random
-                base_val = dataset.rows_count * 1.5 if dataset.rows_count > 0 else 100.0
-                res_val = 0
-                if job.operation == 'SUM':
-                    res_val = base_val + random.uniform(-10, 10)
-                elif job.operation == 'MEAN':
-                    res_val = (base_val / dataset.rows_count) if dataset.rows_count > 0 else 1.0
-                    res_val += random.uniform(-0.1, 0.1)
-                elif job.operation == 'VARIANCE':
-                    res_val = random.uniform(2.0, 15.0)
-                elif job.operation == 'STD_DEVIATION':
-                    import math
-                    res_val = math.sqrt(random.uniform(2.0, 15.0))
-                else:
-                    res_val = random.uniform(0, 100)
+                logger.error(f"FHE computation failed for {job.operation}: {str(fhe_err)}")
+                with transaction.atomic():
+                    job = ComputationJob.objects.select_for_update().get(id=job_id)
+                    job.status = "FAILED"
+                    job.error_message = str(fhe_err)
+                    job.completed_at = timezone.now()
+                    job.save()
+                if job.requested_by:
+                    broadcast_status_update(job.requested_by.id, "computation", job.id, "FAILED")
+                return "FAILED"
 
         with transaction.atomic():
             job = ComputationJob.objects.select_for_update().get(id=job_id)
@@ -457,6 +451,7 @@ def generate_embedding_task(self, dataset_id):
     from .services.locking import RedisLock
     from .ml_insights.embedding import compute_3d_embedding
     import pandas as pd
+    import numpy as np
     import pickle
     
     lock = RedisLock(f"dataset_embedding:{dataset_id}")
