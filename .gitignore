@@ -7,6 +7,13 @@ db.sqlite3
 backend/gunicorn.ctl
 backend/*.sock
 backend/*.ctl
+celerybeat-schedule*
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+venv/
+.venv/
 
 # Frontend
 node_modules/
