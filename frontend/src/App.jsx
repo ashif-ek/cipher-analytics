@@ -1,6 +1,9 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import Landing from './pages/Landing';
+import Landing, { UseCases } from './pages/Landing';
+import PublicLayout from './components/landing/PublicLayout';
+import { Platform, Governance, FAQ } from './components/landing/Story';
+import { Contact, Guide, Policy } from './pages/Resources';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import VerifyOTP from './pages/VerifyOTP';
@@ -25,7 +28,7 @@ import { AuthProvider } from './components/auth/AuthLayout';
 const RootRoute = () => {
   const token = localStorage.getItem('access_token');
   if (!token) {
-    return <Landing />;
+    return <PublicLayout><Landing /></PublicLayout>;
   }
   return (
     <ProtectedRoute>
@@ -42,6 +45,17 @@ function App() {
           {/* Public Root Landing Page for unauthenticated visitors / Workspace Console for authenticated */}
           <Route path="/" element={<RootRoute />}>
             <Route index element={<RoleRouter />} />
+          </Route>
+
+          <Route element={<PublicLayout />}>
+            <Route path="/platform" element={<Platform />} />
+            <Route path="/use-cases" element={<UseCases />} />
+            <Route path="/governance" element={<Governance />} />
+            <Route path="/getting-started" element={<Guide />} />
+            <Route path="/faq" element={<FAQ />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/privacy" element={<Policy type="privacy" />} />
+            <Route path="/terms" element={<Policy type="terms" />} />
           </Route>
 
           {/* Dedicated Independent Authentication Routes */}
