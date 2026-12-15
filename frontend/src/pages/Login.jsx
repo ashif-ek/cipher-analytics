@@ -50,7 +50,7 @@ const Login = () => {
       localStorage.setItem('access_token', response.data.access);
       localStorage.setItem('refresh_token', response.data.refresh);
       
-      setToast({ message: 'Authentication successful. Synchronizing session...', type: 'success' });
+      setToast({ message: 'Signed in.', type: 'success' });
       
       setTimeout(() => {
         navigate('/');
@@ -71,10 +71,8 @@ const Login = () => {
 
   return (
     <AuthLayout 
-      mode="login"
-      title="Sign in" 
-      subtitle="Enter your corporate credentials to access your workspace."
-      badge="Workspace Sign In"
+      title="Welcome back"
+      subtitle="Sign in to your Cipher Analytics workspace."
       maxWidth="max-w-[400px]"
     >
       {toast.message && (
@@ -87,8 +85,8 @@ const Login = () => {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <InputField
-          label="Corporate email"
-          placeholder="researcher@institute.org"
+          label="Work email"
+          placeholder="you@company.com"
           autoComplete="email"
           error={errors.email?.message}
           {...register('email')}
@@ -102,14 +100,7 @@ const Login = () => {
             error={errors.password?.message}
             {...register('password')}
           />
-          <div className="flex justify-end pt-0.5">
-            <button 
-              type="button" 
-              className="text-xs text-slate-500 hover:text-slate-900 transition-colors"
-            >
-              Forgot password?
-            </button>
-          </div>
+
         </div>
 
         <div className="flex items-center space-x-2.5 py-0.5">
