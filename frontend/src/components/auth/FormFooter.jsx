@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from './AuthLayout';
+import { useAuth } from './AuthContext';
 
 const FormFooter = ({ secondaryAction, secondaryText, links = [] }) => {
   const { openLegal } = useAuth();

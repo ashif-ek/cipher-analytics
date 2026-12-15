@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import client from '../api/client';
 import Toast from '../components/ui/Toast';
-import AuthLayout, { useAuth } from '../components/auth/AuthLayout';
+import AuthLayout from '../components/auth/AuthLayout';
+import { useAuth } from '../components/auth/AuthContext';
 import InputField from '../components/auth/InputField';
 import PasswordField from '../components/auth/PasswordField';
 import FormFooter from '../components/auth/FormFooter';
@@ -44,7 +45,8 @@ const Register = () => {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
+    setValue,
     formState: { errors, isValid },
   } = useForm({
     resolver: zodResolver(registerSchema),
@@ -54,14 +56,14 @@ const Register = () => {
     }
   });
 
-  const passwordValue = watch('password', '');
+  const passwordValue = useWatch({ control, name: 'password', defaultValue: '' });
 
   const getRequirements = (pass) => {
     return [
       { text: '8+ chars', met: pass.length >= 8 },
       { text: 'Upper & lower', met: /[A-Z]/.test(pass) && /[a-z]/.test(pass) },
-      { text: 'Number (0-9)', met: /[0-9]/.test(pass) },
-      { text: 'Symbol (!@#$)', met: /[^A-Za-z0-9]/.test(pass) },
+      { text: 'Number', met: /[0-9]/.test(pass) },
+      { text: 'Symbol', met: /[^A-Za-z0-9]/.test(pass) },
     ];
   };
 
@@ -73,7 +75,7 @@ const Register = () => {
     try {
       const { confirmPassword: _confirmPassword, terms: _terms, ...registerData } = data;
       await client.post('accounts/register/', registerData);
-      setToast({ message: 'Account created. Dispatching verification email...', type: 'success' });
+      setToast({ message: 'Account created. Check your email for a code.', type: 'success' });
       
       setTimeout(() => {
         navigate('/verify-otp?email=' + encodeURIComponent(data.email));
@@ -86,14 +88,12 @@ const Register = () => {
     }
   };
 
-  const selectedRole = watch('role');
+  const selectedRole = useWatch({ control, name: 'role' });
 
   return (
     <AuthLayout 
-      mode="register"
       title="Create an account" 
-      subtitle="Register as an institutional Data Owner or Certified Researcher."
-      badge="Account Registration"
+      subtitle="Choose how you will work with encrypted data."
       maxWidth="max-w-[460px]"
     >
       {toast.message && (
@@ -114,7 +114,8 @@ const Register = () => {
           <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
-              onClick={() => register('role').onChange({ target: { name: 'role', value: 'DATA_OWNER' }})}
+              aria-pressed={selectedRole === 'DATA_OWNER'}
+              onClick={() => setValue('role', 'DATA_OWNER', { shouldValidate: true })}
               className={`p-2.5 border rounded-lg text-left transition-all ${
                 selectedRole === 'DATA_OWNER' 
                   ? 'border-slate-900 bg-slate-900 text-white shadow-2xs' 
@@ -128,13 +129,14 @@ const Register = () => {
               <p className={`text-[11px] mt-1 leading-snug line-clamp-2 ${
                 selectedRole === 'DATA_OWNER' ? 'text-slate-300' : 'text-slate-500'
               }`}>
-                Upload and encrypt data. Maintain key custody.
+                Encrypt datasets and manage access.
               </p>
             </button>
 
             <button
               type="button"
-              onClick={() => register('role').onChange({ target: { name: 'role', value: 'RESEARCHER' }})}
+              aria-pressed={selectedRole === 'RESEARCHER'}
+              onClick={() => setValue('role', 'RESEARCHER', { shouldValidate: true })}
               className={`p-2.5 border rounded-lg text-left transition-all ${
                 selectedRole === 'RESEARCHER' 
                   ? 'border-slate-900 bg-slate-900 text-white shadow-2xs' 
@@ -148,7 +150,7 @@ const Register = () => {
               <p className={`text-[11px] mt-1 leading-snug line-clamp-2 ${
                 selectedRole === 'RESEARCHER' ? 'text-slate-300' : 'text-slate-500'
               }`}>
-                Query and run analytics across authorized cohorts.
+                Analyze approved datasets.
               </p>
             </button>
             <input type="hidden" {...register('role')} />
@@ -165,7 +167,7 @@ const Register = () => {
             {...register('username')}
           />
           <InputField
-            label="Corporate email"
+            label="Work email"
             placeholder="jdoe@institute.org"
             autoComplete="email"
             error={errors.email?.message}
@@ -196,19 +198,19 @@ const Register = () => {
           {/* Clean, Subtle Password Requirements Indicator */}
           <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1.5">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-500 font-medium">Password strength:</span>
+              <span className="text-slate-500 font-medium">Password requirements</span>
               <span className={`font-semibold ${
                 metCount === 4 ? 'text-emerald-700' : metCount >= 2 ? 'text-amber-700' : 'text-slate-500'
               }`}>
-                {metCount === 4 ? 'Strong' : metCount >= 2 ? 'Moderate' : 'Too weak'}
+                {metCount + ' of 4 met'}
               </span>
             </div>
 
-            <div className="grid grid-cols-4 gap-1 text-[11px]">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 text-[11px]">
               {requirements.map((req, idx) => (
                 <div key={idx} className="flex items-center space-x-1 text-slate-600 truncate">
                   <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${req.met ? 'bg-emerald-600' : 'bg-slate-300'}`}></span>
-                  <span className={`truncate ${req.met ? 'text-slate-900 font-medium' : 'text-slate-400'}`}>{req.text}</span>
+                  <span className={`truncate ${req.met ? 'text-slate-900 font-medium' : 'text-slate-500'}`}>{req.text}</span>
                 </div>
               ))}
             </div>
@@ -259,7 +261,7 @@ const Register = () => {
           ) : (
             <>
               <span>Create account</span>
-              <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+              <ArrowRight className="w-3.5 h-3.5 text-slate-500" />
             </>
           )}
         </button>
